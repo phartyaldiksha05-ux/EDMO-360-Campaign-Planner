@@ -21,12 +21,12 @@ flowchart LR
     Services --> Val["Server-Side Content Validator"]
     Services --> Audit["Audit Log Service"]
     Services --> ORM["SQLAlchemy 2.0 Models"]
-    ORM --> DB[("SQLite DB (Persistent Disk)")]
+    ORM --> DB[("SQLite (Dev/Tests) / Neon PostgreSQL (Prod)")]
 ```
 
 ### Technology Decisions
 - **FastAPI + Pydantic**: Automatic request validation, clean OpenAPI docs (`/docs`), and explicit HTTP status codes (`400`, `401`, `403`, `404`, `409`, `422`).
-- **SQLAlchemy 2.0 + SQLite (WAL + Foreign Keys)**: Zero-setup local development and persistent single-disk production deployments on Render. Switching to PostgreSQL later requires changing only `DATABASE_URL`.
+- **SQLAlchemy 2.0 (SQLite + Neon PostgreSQL)**: SQLite is used for zero-setup local development and isolated automated tests, while **Neon PostgreSQL** provides persistent database storage for the deployed production application on Render. SQLAlchemy supports both seamlessly through the `DATABASE_URL` environment variable.
 - **Jinja2 + Bootstrap 5 + Vanilla JS**: Fast, responsive SaaS interface with zero Node/npm build pipeline.
 - **Python built-in `hashlib.scrypt` + DB-backed opaque sessions**: Strong salted password hashing and instant server-side logout invalidation with zero brittle C-extension dependencies.
 - **Strategy Pattern for Content Generation**: Both `TemplateContentGenerator` (offline default) and `LLMContentGenerator` (optional OpenAI-compatible HTTP API) implement the same `ContentGenerator` ABC.
@@ -62,22 +62,32 @@ flowchart LR
 
 ## Quick Start (5 Commands)
 
-```powershell
-# 1. Enter project directory & create virtual environment
-cd D:\EDMO-360-Campaign-Planner && python -m venv .venv
+Run these five steps in **Windows PowerShell** from inside the project directory:
 
-# 2. Install dependencies
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+1. Create the virtual environment:
+   ```powershell
+   python -m venv .venv
+   ```
 
-# 3. Copy environment template (then set your own local passwords in .env)
-copy .env.example .env
+2. Install dependencies:
+   ```powershell
+   .\.venv\Scripts\python.exe -m pip install -r requirements.txt
+   ```
 
-# 4. Seed the two fictional Connected University demo accounts
-.\.venv\Scripts\python.exe scripts\seed.py
+3. Copy the environment template (then set your own local passwords in `.env`):
+   ```powershell
+   Copy-Item .env.example .env
+   ```
 
-# 5. Start the application
-.\.venv\Scripts\python.exe -m uvicorn app.main:app --reload
-```
+4. Seed the two fictional Connected University demo accounts:
+   ```powershell
+   .\.venv\Scripts\python.exe scripts\seed.py
+   ```
+
+5. Start the application:
+   ```powershell
+   .\.venv\Scripts\python.exe -m uvicorn app.main:app --reload
+   ```
 
 Open `http://127.0.0.1:8000` in your browser. Interactive API docs are available at `http://127.0.0.1:8000/docs`.
 
@@ -98,14 +108,30 @@ Tests run against isolated temporary SQLite databases via `tmp_path` so your loc
 
 ---
 
-## Production Deployment (Render)
+## Production Deployment (Render + Neon PostgreSQL)
 
-This repo includes [render.yaml](render.yaml) configured with a **1 GB persistent disk** mounted at `/var/data`:
-1. Push the repository to GitHub (`.env` and `data/` are excluded by `.gitignore`).
-2. Create a new **Blueprint** service on Render pointing to the repo.
-3. Render automatically sets `DATABASE_URL=sqlite:////var/data/edmo360.db`, `COOKIE_SECURE=true`, and generates `SESSION_SECRET`.
-4. Set temporary `DEMO_MARKETING_PASSWORD` and `DEMO_ADVISOR_PASSWORD` env vars in Render, run `python scripts/seed.py` once in the Render shell, then remove those temporary password vars.
-5. *(Optional)* To enable the OpenAI-compatible LLM provider instead of offline templates, set `LLM_PROVIDER=llm`, `LLM_API_KEY`, `LLM_API_URL`, and `LLM_MODEL` in Render environment variables.
+The production application is deployed as a **Render Free Web Service** backed by **Neon PostgreSQL** for persistent storage:
+
+1. Push the repository to GitHub (`.env` and local `data/` SQLite files are excluded by `.gitignore`).
+2. Create a PostgreSQL database on **Neon** and copy its connection string.
+3. Create a **Free Web Service** on **Render** connected to the GitHub repository with:
+   - **Build Command:**
+     ```bash
+     pip install -r requirements.txt && python scripts/seed.py
+     ```
+   - **Start Command:**
+     ```bash
+     uvicorn app.main:app --host 0.0.0.0 --port $PORT
+     ```
+4. Configure the following **Render Environment Variables** (never commit real values to Git):
+   - `APP_ENV=production`
+   - `DATABASE_URL` — your Neon PostgreSQL connection string
+   - `SESSION_SECRET` — a long, randomly generated secret value
+   - `COOKIE_SECURE=true`
+   - `DEMO_MARKETING_EMAIL` / `DEMO_MARKETING_PASSWORD` — fictional Marketing User demo credentials
+   - `DEMO_ADVISOR_EMAIL` / `DEMO_ADVISOR_PASSWORD` — fictional Admissions Advisor demo credentials
+   - *(Optional)* `LLM_PROVIDER=llm`, `LLM_API_KEY`, `LLM_API_URL`, and `LLM_MODEL` to enable the OpenAI-compatible LLM provider instead of the default offline template generator.
+5. Deploy the service and verify `/api/health` returns `{"status": "ok"}`.
 
 ---
 
@@ -113,7 +139,7 @@ This repo includes [render.yaml](render.yaml) configured with a **1 GB persisten
 - Replace the one-time temporary password modal on Access Request approval with a signed, expiring email invite/password-reset link.
 - Add Alembic database migrations for structured schema evolution as the app grows.
 - Add login rate limiting and account lockout protection against brute-force attempts.
-- Migrate from SQLite to managed PostgreSQL when scaling to multi-instance horizontal deployments.
+- Add connection pooling tuning and read scaling as production Neon PostgreSQL traffic grows.
 - Add automated end-to-end Playwright tests in CI alongside the Pytest API/service suite.
 
 ## How AI Coding Tools Were Used
