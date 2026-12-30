@@ -1,0 +1,164 @@
+{% extends "base.html" %}
+{% block title %}Request Access{% endblock %}
+
+{% block standalone_content %}
+<div class="auth-split">
+  <!-- Left Brand Panel -->
+  <section class="auth-brand-panel" aria-label="Platform Overview">
+    <div class="auth-brand-content">
+      <div class="d-flex align-items-center gap-3 mb-5">
+        <div class="brand-mark brand-mark-lg">E</div>
+        <div>
+          <div class="fw-bold fs-5 text-white lh-1">EDMO 360</div>
+          <div class="small text-slate-400 mt-1">{{ institution_name }}</div>
+        </div>
+      </div>
+
+      <div class="auth-eyebrow">
+        <i class="bi bi-shield-lock-fill"></i>
+        Managed Access Control
+      </div>
+
+      <h1 class="auth-hero-title">
+        Request access to Connected University&rsquo;s planner.
+      </h1>
+      <p class="auth-hero-copy">
+        Every new account is reviewed by an authorized Marketing administrator before activation to protect university budgets, campaign drafts, and approval workflows.
+      </p>
+
+      <div class="auth-feature-list">
+        <div class="auth-feature-item">
+          <div class="auth-feature-icon"><i class="bi bi-1-circle"></i></div>
+          <div>
+            <div class="fw-semibold text-white small">Submit your details</div>
+            <div class="text-slate-400 small">Share your university email and briefly explain how you will collaborate.</div>
+          </div>
+        </div>
+        <div class="auth-feature-item">
+          <div class="auth-feature-icon"><i class="bi bi-2-circle"></i></div>
+          <div>
+            <div class="fw-semibold text-white small">Admin review &amp; role assignment</div>
+            <div class="text-slate-400 small">Marketing administrators assign the appropriate least-privilege role during approval.</div>
+          </div>
+        </div>
+        <div class="auth-feature-item">
+          <div class="auth-feature-icon"><i class="bi bi-3-circle"></i></div>
+          <div>
+            <div class="fw-semibold text-white small">Secure onboarding</div>
+            <div class="text-slate-400 small">Submitting a request does not grant immediate access or start an authenticated session.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="auth-mini-stats">
+      <div class="auth-stat-card">
+        <div class="auth-stat-value">RBAC</div>
+        <div class="auth-stat-label">Admin Assigned</div>
+      </div>
+      <div class="auth-stat-card">
+        <div class="auth-stat-value">scrypt</div>
+        <div class="auth-stat-label">Hashed Accounts</div>
+      </div>
+      <div class="auth-stat-card">
+        <div class="auth-stat-value">100%</div>
+        <div class="auth-stat-label">Audited Reviews</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Right Request Access Form Panel -->
+  <section class="auth-form-panel" aria-label="Request Access Form">
+    <div class="auth-form-inner">
+      <div class="mb-4">
+        <div class="text-uppercase fw-semibold small mb-1" style="color: var(--edmo-primary); letter-spacing: 0.06em;">
+          Account Onboarding
+        </div>
+        <h2 class="h3 fw-bold mb-2 text-dark">Request Access</h2>
+        <p class="text-secondary small mb-0">
+          Fill out the form below. A Marketing administrator will review your request and assign the right permissions.
+        </p>
+      </div>
+
+      <div id="requestAlert" class="alert d-none align-items-start gap-2 small py-2 px-3 mb-3" role="alert" aria-live="polite">
+        <i id="requestAlertIcon" class="bi bi-exclamation-circle-fill mt-1 flex-shrink-0"></i>
+        <span id="requestAlertText"></span>
+      </div>
+
+      <!-- Success State Card (hidden until submitted) -->
+      <div id="requestSuccessCard" class="d-none surface-card p-4 text-center">
+        <div class="empty-state-icon mx-auto mb-3 bg-success-subtle text-success">
+          <i class="bi bi-check2-circle"></i>
+        </div>
+        <h3 class="h6 fw-bold mb-2">Request submitted for review</h3>
+        <p id="requestSuccessMsg" class="small text-secondary mb-4"></p>
+        <a href="/login" class="btn btn-primary w-100 py-2">
+          <i class="bi bi-arrow-left me-1"></i>Back to Sign In
+        </a>
+      </div>
+
+      <form id="requestAccessForm" novalidate>
+        <div class="mb-3">
+          <label for="full_name" class="form-label small fw-semibold">Full Name <span class="text-danger">*</span></label>
+          <input
+            type="text"
+            class="form-control"
+            id="full_name"
+            name="full_name"
+            maxlength="120"
+            placeholder="e.g., Jordan Alvarez"
+            autocomplete="name"
+            required
+          >
+          <div class="invalid-feedback" data-feedback="full_name">Please enter your full name (at least 2 characters).</div>
+        </div>
+
+        <div class="mb-3">
+          <label for="email" class="form-label small fw-semibold">University Email <span class="text-danger">*</span></label>
+          <input
+            type="email"
+            class="form-control"
+            id="email"
+            name="email"
+            maxlength="255"
+            placeholder="name@connected.example.edu"
+            autocomplete="email"
+            required
+          >
+          <div class="invalid-feedback" data-feedback="email">Please enter a valid university email address.</div>
+        </div>
+
+        <div class="mb-4">
+          <label for="reason" class="form-label small fw-semibold">Reason for Access <span class="text-danger">*</span></label>
+          <textarea
+            class="form-control"
+            id="reason"
+            name="reason"
+            rows="4"
+            maxlength="1000"
+            placeholder="Briefly describe your department, upcoming enrollment events, or why you need an account..."
+            required
+          ></textarea>
+          <div class="form-text">Minimum 10 characters. Account roles are assigned only by an administrator during review.</div>
+          <div class="invalid-feedback" data-feedback="reason">Please explain why you need access (at least 10 characters).</div>
+        </div>
+
+        <button id="requestSubmitBtn" type="submit" class="btn btn-primary auth-submit-btn w-100 d-flex align-items-center justify-content-center gap-2">
+          <span id="requestSpinner" class="spinner-border spinner-border-sm d-none" role="status" aria-hidden="true"></span>
+          <span id="requestSubmitLabel">Submit Access Request</span>
+          <i id="requestSubmitArrow" class="bi bi-send"></i>
+        </button>
+      </form>
+
+      <div class="text-center mt-4 small">
+        <span class="text-secondary">Already have an account?</span>
+        <a href="/login" class="fw-semibold text-decoration-none ms-1" style="color: var(--edmo-primary);">Sign in</a>
+      </div>
+    </div>
+  </section>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="/static/js/request_access.js"></script>
+{% endblock %}

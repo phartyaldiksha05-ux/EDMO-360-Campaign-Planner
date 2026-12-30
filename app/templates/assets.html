@@ -1,0 +1,151 @@
+{% extends "base.html" %}
+{% block title %}Content Studio - {{ brief.title }}{% endblock %}
+{% block page_heading %}Content Studio{% endblock %}
+{% block page_subheading %}Step 3 of 4 &middot; {{ brief.title }} ({{ brief.program }}){% endblock %}
+
+{% block content %}
+<div class="workflow-stepper mb-3">
+  <a href="/briefs/{{ brief.id }}" class="step-item completed">
+    <span class="step-num"><i class="bi bi-check-lg"></i></span> Event Brief
+  </a>
+  <i class="bi bi-chevron-right text-muted small"></i>
+  <a href="/briefs/{{ brief.id }}/campaigns" class="step-item {% if brief.plan_status.value in ['approved', 'launched'] %}completed{% endif %}">
+    <span class="step-num">{% if brief.plan_status.value in ['approved', 'launched'] %}<i class="bi bi-check-lg"></i>{% else %}2{% endif %}</span> Campaigns
+  </a>
+  <i class="bi bi-chevron-right text-muted small"></i>
+  <a href="/briefs/{{ brief.id }}/assets" class="step-item active">
+    <span class="step-num">3</span> Content Studio
+  </a>
+  <i class="bi bi-chevron-right text-muted small"></i>
+  <a href="/briefs/{{ brief.id }}/launch" class="step-item">
+    <span class="step-num">4</span> Launch
+  </a>
+</div>
+
+<div id="studioAlert" class="alert d-none align-items-start gap-2 small mb-3" role="alert" aria-live="polite">
+  <i id="studioAlertIcon" class="bi bi-check-circle-fill mt-1 flex-shrink-0"></i>
+  <div id="studioAlertText"></div>
+</div>
+
+{% if brief.plan_status.value == 'draft' %}
+<div class="alert alert-warning d-flex flex-wrap align-items-center justify-content-between gap-2 small mb-4">
+  <div>
+    <i class="bi bi-exclamation-triangle-fill me-1"></i>
+    <strong>Campaign plan approval required:</strong> Approve the campaign plan in Step 2 before generating marketing assets.
+  </div>
+  <a href="/briefs/{{ brief.id }}/campaigns" class="btn btn-sm btn-warning fw-semibold">Go to Campaigns</a>
+</div>
+{% elif brief.plan_status.value == 'launched' %}
+<div class="alert alert-info d-flex align-items-center gap-2 small mb-4">
+  <i class="bi bi-lock-fill"></i>
+  <span>This event has already been launched (simulated). Assets are locked in read-only mode.</span>
+</div>
+{% endif %}
+
+<!-- Summary KPI Strip -->
+<div class="row g-3 mb-4">
+  <div class="col-6 col-xl-3">
+    <div class="kpi-card p-3 h-100">
+      <div class="kpi-label">Total Assets</div>
+      <div class="kpi-value text-dark" id="kpiTotalAssets">{{ summary.total_assets }}</div>
+      <div class="kpi-meta">Ads, landing page &amp; form</div>
+    </div>
+  </div>
+  <div class="col-6 col-xl-3">
+    <div class="kpi-card p-3 h-100">
+      <div class="kpi-label">Approved</div>
+      <div class="kpi-value text-success" id="kpiApprovedAssets">{{ summary.approved_assets }}</div>
+      <div class="kpi-meta" id="kpiDraftMeta">{{ summary.draft_assets }} remaining in draft</div>
+    </div>
+  </div>
+  <div class="col-6 col-xl-3">
+    <div class="kpi-card p-3 h-100">
+      <div class="kpi-label">Validation Issues</div>
+      <div class="kpi-value {% if summary.invalid_assets > 0 %}text-danger{% else %}text-dark{% endif %}" id="kpiInvalidAssets">{{ summary.invalid_assets }}</div>
+      <div class="kpi-meta">Server-enforced compliance</div>
+    </div>
+  </div>
+  <div class="col-6 col-xl-3">
+    <div class="kpi-card p-3 h-100 d-flex flex-column justify-content-between">
+      <div>
+        <div class="kpi-label">Launch Gate</div>
+        <div class="mt-2" id="kpiGateBadge">
+          {% if summary.all_approved %}
+            <span class="badge rounded-pill status-pill-approved"><span class="status-dot"></span>Ready for Launch</span>
+          {% else %}
+            <span class="badge rounded-pill status-pill-draft"><span class="status-dot"></span>Pending Approvals</span>
+          {% endif %}
+        </div>
+      </div>
+      <a href="/briefs/{{ brief.id }}/launch" class="small fw-semibold text-decoration-none mt-2" style="color: var(--edmo-primary);">
+        Go to Launch Center <i class="bi bi-arrow-right"></i>
+      </a>
+    </div>
+  </div>
+</div>
+
+<!-- Toolbar -->
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <div>
+    <h2 class="h6 fw-bold mb-0">Generated Marketing Assets</h2>
+    <div class="small text-muted">Editing or regenerating an approved asset resets it to Draft until re-validated and re-approved.</div>
+  </div>
+  <div class="d-flex flex-wrap gap-2">
+    <button
+      id="generateAssetsBtn"
+      type="button"
+      class="btn btn-primary btn-sm px-3"
+      {% if brief.plan_status.value != 'approved' %}disabled{% endif %}
+    >
+      <i class="bi bi-stars me-1"></i>{% if assets %}Regenerate All Assets{% else %}Generate All Draft Assets{% endif %}
+    </button>
+    <a href="/briefs/{{ brief.id }}/launch" class="btn btn-outline-success btn-sm px-3">
+      <i class="bi bi-rocket-takeoff me-1"></i>Launch Center
+    </a>
+  </div>
+</div>
+
+<div id="assetsHost" class="d-flex flex-column gap-3"></div>
+
+<!-- Edit Asset Modal -->
+<div class="modal fade" id="editAssetModal" tabindex="-1" aria-labelledby="editAssetModalTitle" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+    <div class="modal-content border-0 shadow">
+      <div class="modal-header border-bottom">
+        <div>
+          <h3 class="modal-title h6 fw-bold mb-0" id="editAssetModalTitle">Edit Asset</h3>
+          <div class="small text-muted" id="editAssetModalSub"></div>
+        </div>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body p-4">
+        <div id="modalValidationAlert" class="alert alert-danger d-none small mb-3"></div>
+        <div class="mb-3">
+          <label for="editAssetTitle" class="form-label small fw-semibold">Asset Title</label>
+          <input type="text" id="editAssetTitle" class="form-control">
+        </div>
+        <div id="editAssetFieldsHost"></div>
+      </div>
+      <div class="modal-footer border-top">
+        <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+        <button type="button" id="saveAssetBtn" class="btn btn-primary btn-sm px-4">
+          <i class="bi bi-save me-1"></i>Save Draft
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script type="application/json" id="initialAssetsData">
+{
+  "brief_id": {{ brief.id }},
+  "plan_status": "{{ brief.plan_status.value }}",
+  "summary": {{ summary | tojson }},
+  "assets": {{ assets | tojson }}
+}
+</script>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="/static/js/assets.js"></script>
+{% endblock %}

@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+{% block title %}Launch Center{% endblock %}
+{% block page_heading %}Launch Center{% endblock %}
+{% block page_subheading %}Review launch readiness gates and track completed simulated launches{% endblock %}
+
+{% block content %}
+<div class="surface-card overflow-hidden mb-4">
+  <div class="bg-white border-bottom py-3 px-4">
+    <h2 class="h6 fw-bold mb-0">Event Brief Launch Readiness</h2>
+    <div class="small text-muted">Simulated launches require an approved plan, every required asset approved, and zero validation errors.</div>
+  </div>
+  {% if readiness_rows %}
+  <div class="table-responsive">
+    <table class="table planner-table align-middle mb-0">
+      <thead>
+        <tr>
+          <th class="ps-4">Event Brief</th>
+          <th class="text-end">Budget (USD)</th>
+          <th>Readiness</th>
+          <th>Status</th>
+          <th class="text-end pe-4">Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in readiness_rows %}
+        {% set b = row.brief %}
+        {% set r = row.readiness %}
+        <tr>
+          <td class="ps-4">
+            <div class="fw-semibold text-dark">{{ b.title }}</div>
+            <div class="small text-muted">{{ b.program }} &middot; {{ r.selected_campaign_count }} selected campaign(s)</div>
+          </td>
+          <td class="text-end fw-medium text-nowrap">${{ "{:,.2f}".format(r.total_selected_budget) }}</td>
+          <td>
+            {% if r.already_launched %}
+              <span class="badge rounded-pill status-pill-launched"><span class="status-dot"></span>Launched</span>
+            {% elif r.ready_to_launch %}
+              <span class="badge rounded-pill status-pill-approved"><span class="status-dot"></span>All Gates Passed</span>
+            {% else %}
+              {% set passed_count = r.checks | selectattr('passed') | list | length %}
+              <span class="badge rounded-pill status-pill-draft">{{ passed_count }}/{{ r.checks | length }} checks passing</span>
+            {% endif %}
+          </td>
+          <td>
+            <span class="small text-muted text-capitalize">{{ b.plan_status.value }}</span>
+          </td>
+          <td class="text-end pe-4">
+            <a href="/briefs/{{ b.id }}/launch" class="btn btn-sm {% if r.ready_to_launch %}btn-success{% else %}btn-outline-primary{% endif %}">
+              <i class="bi bi-rocket-takeoff me-1"></i>{% if r.already_launched %}View Receipt{% else %}Open{% endif %}
+            </a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="p-5 text-center text-muted small">
+    No event briefs created yet. <a href="/briefs/new">Create your first brief</a> to get started.
+  </div>
+  {% endif %}
+</div>
+
+<div class="surface-card overflow-hidden">
+  <div class="bg-white border-bottom py-3 px-4">
+    <h2 class="h6 fw-bold mb-0">Launched Campaigns (Simulated History)</h2>
+    <div class="small text-muted">Immutable snapshots saved in SQLite — no real ad platforms are connected.</div>
+  </div>
+  {% if launched_records %}
+  <div class="table-responsive">
+    <table class="table planner-table align-middle mb-0">
+      <thead>
+        <tr>
+          <th class="ps-4">Event</th>
+          <th>Campaigns &amp; Channels</th>
+          <th class="text-end">Total Budget</th>
+          <th>Launched By</th>
+          <th>Timestamp (UTC)</th>
+          <th class="text-end pe-4">Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for rec in launched_records %}
+        <tr>
+          <td class="ps-4">
+            <a href="/briefs/{{ rec.event_brief_id }}/launch" class="fw-semibold text-dark text-decoration-none">{{ rec.event_title }}</a>
+            <div class="small text-muted">{{ rec.program }}</div>
+          </td>
+          <td class="small">
+            {{ rec.items | length }} campaign(s):
+            {% for it in rec.items %}<span class="badge bg-light text-secondary border fw-normal me-1">{{ it.channel }}</span>{% endfor %}
+          </td>
+          <td class="text-end fw-semibold text-nowrap">${{ "{:,.2f}".format(rec.total_budget) }}</td>
+          <td class="small text-muted">{{ rec.launched_by_email }}</td>
+          <td class="small text-nowrap text-muted">{{ rec.launched_at.strftime("%Y-%m-%d %H:%M UTC") }}</td>
+          <td class="text-end pe-4">
+            <span class="badge rounded-pill status-pill-launched"><span class="status-dot"></span>Launched</span>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="p-4 text-center text-muted small">
+    No simulated campaign launches completed yet.
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

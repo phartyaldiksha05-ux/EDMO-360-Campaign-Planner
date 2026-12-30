@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% block title %}Content Studio{% endblock %}
+{% block page_heading %}Content Studio{% endblock %}
+{% block page_subheading %}Generate, edit, validate, and approve ad copy, landing pages, and registration forms{% endblock %}
+
+{% block content %}
+<div class="surface-card overflow-hidden">
+  <div class="bg-white border-bottom py-3 px-4 d-flex flex-wrap align-items-center justify-content-between gap-2">
+    <div>
+      <h2 class="h6 fw-bold mb-0">Select an Event Brief</h2>
+      <div class="small text-muted">Approve a campaign plan in Step 2 before generating marketing assets.</div>
+    </div>
+    <a href="/briefs/new" class="btn btn-primary btn-sm px-3"><i class="bi bi-plus-lg me-1"></i>New Event Brief</a>
+  </div>
+
+  {% if rows %}
+  <div class="table-responsive">
+    <table class="table planner-table align-middle mb-0">
+      <thead>
+        <tr>
+          <th class="ps-4">Event Brief</th>
+          <th>Plan Status</th>
+          <th>Assets Generated</th>
+          <th>Approval Progress</th>
+          <th>Validation</th>
+          <th class="text-end pe-4">Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in rows %}
+        {% set b = item.brief %}
+        {% set s = item.asset_summary %}
+        <tr>
+          <td class="ps-4">
+            <div class="fw-semibold text-dark">{{ b.title }}</div>
+            <div class="small text-muted">{{ b.program }} &middot; {{ b.event_date }}</div>
+          </td>
+          <td>
+            {% if b.plan_status.value == 'approved' %}
+              <span class="badge rounded-pill status-pill-approved"><span class="status-dot"></span>Approved</span>
+            {% elif b.plan_status.value == 'launched' %}
+              <span class="badge rounded-pill status-pill-launched"><span class="status-dot"></span>Launched</span>
+            {% else %}
+              <span class="badge rounded-pill status-pill-draft"><span class="status-dot"></span>Draft</span>
+            {% endif %}
+          </td>
+          <td class="fw-medium">{{ s.total_assets }} assets</td>
+          <td>
+            {% if s.total_assets > 0 %}
+              <span class="small fw-semibold {% if s.all_approved %}text-success{% else %}text-secondary{% endif %}">
+                {{ s.approved_assets }}/{{ s.total_assets }} approved
+              </span>
+            {% else %}
+              <span class="small text-muted">Not generated</span>
+            {% endif %}
+          </td>
+          <td>
+            {% if s.total_assets == 0 %}
+              <span class="small text-muted">&mdash;</span>
+            {% elif s.invalid_assets > 0 %}
+              <span class="badge rounded-pill bg-danger-subtle text-danger">{{ s.invalid_assets }} issue(s)</span>
+            {% else %}
+              <span class="badge rounded-pill bg-success-subtle text-success">Passing</span>
+            {% endif %}
+          </td>
+          <td class="text-end pe-4">
+            <a href="/briefs/{{ b.id }}/assets" class="btn btn-sm btn-outline-primary">
+              <i class="bi bi-pencil-square me-1"></i>Open Studio
+            </a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="p-5 text-center">
+    <div class="empty-state-icon mx-auto mb-3"><i class="bi bi-pencil-square"></i></div>
+    <h3 class="h6 fw-bold mb-1">No event briefs available</h3>
+    <p class="text-muted small mb-3">Create an event brief and approve its campaign plan to start generating content.</p>
+    <a href="/briefs/new" class="btn btn-primary btn-sm px-3">Create Event Brief</a>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

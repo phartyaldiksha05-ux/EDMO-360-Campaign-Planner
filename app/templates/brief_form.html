@@ -1,0 +1,279 @@
+{% extends "base.html" %}
+{% block title %}{% if is_edit %}Edit Event Brief{% else %}New Event Brief{% endif %}{% endblock %}
+{% block page_heading %}{% if is_edit %}Event Brief{% else %}Create Event Brief{% endif %}{% endblock %}
+{% block page_subheading %}Step 1 of 4 &middot; Define event details, audience, registration target, and USD paid budget{% endblock %}
+
+{% block content %}
+<div class="workflow-stepper mb-4">
+  <a href="{% if is_edit %}/briefs/{{ brief.id }}{% else %}/briefs/new{% endif %}" class="step-item active">
+    <span class="step-num">1</span> Event Brief
+  </a>
+  <i class="bi bi-chevron-right text-muted small"></i>
+  {% if is_edit %}
+    <a href="/briefs/{{ brief.id }}/campaigns" class="step-item">
+      <span class="step-num">2</span> Campaigns
+    </a>
+    <i class="bi bi-chevron-right text-muted small"></i>
+    <a href="/briefs/{{ brief.id }}/assets" class="step-item">
+      <span class="step-num">3</span> Content Studio
+    </a>
+    <i class="bi bi-chevron-right text-muted small"></i>
+    <a href="/briefs/{{ brief.id }}/launch" class="step-item">
+      <span class="step-num">4</span> Launch
+    </a>
+  {% else %}
+    <span class="step-item disabled"><span class="step-num">2</span> Campaigns</span>
+    <i class="bi bi-chevron-right text-muted small"></i>
+    <span class="step-item disabled"><span class="step-num">3</span> Content Studio</span>
+    <i class="bi bi-chevron-right text-muted small"></i>
+    <span class="step-item disabled"><span class="step-num">4</span> Launch</span>
+  {% endif %}
+</div>
+
+<div class="row g-4 align-items-start">
+  <!-- Main Form Column -->
+  <div class="col-12 col-xl-8">
+    {% if is_edit and brief.plan_status.value == 'approved' %}
+    <div class="alert alert-warning d-flex align-items-start gap-2 small mb-3">
+      <i class="bi bi-exclamation-triangle-fill mt-1 flex-shrink-0"></i>
+      <div>
+        <strong>Approval notice:</strong> This campaign plan is currently <strong>Approved</strong>. Saving changes to the event brief will automatically reset its plan status back to <strong>Draft</strong> so changes can be re-reviewed.
+      </div>
+    </div>
+    {% elif is_edit and brief.plan_status.value == 'launched' %}
+    <div class="alert alert-info d-flex align-items-start gap-2 small mb-3">
+      <i class="bi bi-lock-fill mt-1 flex-shrink-0"></i>
+      <div>This event's campaign plan has already been launched and is locked from editing.</div>
+    </div>
+    {% endif %}
+
+    <div id="briefAlert" class="alert d-none align-items-start gap-2 small mb-3" role="alert" aria-live="polite">
+      <i id="briefAlertIcon" class="bi bi-exclamation-circle-fill mt-1 flex-shrink-0"></i>
+      <span id="briefAlertText"></span>
+    </div>
+
+    <div class="surface-card overflow-hidden">
+      <div class="bg-white border-bottom py-3 px-4 d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <div>
+          <h2 class="h6 fw-bold mb-0">{% if is_edit %}{{ brief.title }}{% else %}New Connected University Event{% endif %}</h2>
+          <div class="small text-muted">All 8 fields are required and verified on both the frontend and backend.</div>
+        </div>
+        {% if is_edit %}
+          {% if brief.plan_status.value == 'approved' %}
+            <span class="badge rounded-pill status-pill-approved"><span class="status-dot"></span>Approved</span>
+          {% elif brief.plan_status.value == 'launched' %}
+            <span class="badge rounded-pill status-pill-launched"><span class="status-dot"></span>Launched</span>
+          {% else %}
+            <span class="badge rounded-pill status-pill-draft"><span class="status-dot"></span>Draft</span>
+          {% endif %}
+        {% endif %}
+      </div>
+
+      <div class="p-4">
+        <form id="briefForm" data-brief-id="{{ brief.id if is_edit else '' }}" novalidate>
+          {% set locked = is_edit and brief.plan_status.value == 'launched' %}
+
+          <div class="form-section-title">
+            <i class="bi bi-info-circle-fill"></i> Event Details
+          </div>
+          <div class="row g-3 mb-4">
+            <div class="col-12 col-md-6">
+              <label for="event_type" class="form-label small fw-semibold">Event Type <span class="text-danger">*</span></label>
+              <select class="form-select" id="event_type" name="event_type" required {% if locked %}disabled{% endif %}>
+                <option value="">Select event type...</option>
+                {% for et in event_types %}
+                  <option value="{{ et }}" {% if is_edit and brief.event_type == et %}selected{% endif %}>{{ et }}</option>
+                {% endfor %}
+              </select>
+              <div class="invalid-feedback" data-feedback="event_type">Please select an event type.</div>
+            </div>
+
+            <div class="col-12 col-md-6">
+              <label for="program" class="form-label small fw-semibold">Academic Program <span class="text-danger">*</span></label>
+              <input
+                type="text"
+                class="form-control"
+                id="program"
+                name="program"
+                maxlength="150"
+                placeholder="e.g., M.S. in Data Science"
+                value="{{ brief.program if is_edit else '' }}"
+                required
+                {% if locked %}disabled{% endif %}
+              >
+              <div class="invalid-feedback" data-feedback="program">Please enter the academic program (at least 2 characters).</div>
+            </div>
+
+            <div class="col-12">
+              <label for="title" class="form-label small fw-semibold">Event Title <span class="text-danger">*</span></label>
+              <input
+                type="text"
+                class="form-control"
+                id="title"
+                name="title"
+                maxlength="200"
+                placeholder="e.g., Fall 2027 M.S. Data Science Virtual Info Session"
+                value="{{ brief.title if is_edit else '' }}"
+                required
+                {% if locked %}disabled{% endif %}
+              >
+              <div class="invalid-feedback" data-feedback="title">Please enter a descriptive event title (at least 3 characters).</div>
+            </div>
+          </div>
+
+          <div class="form-section-title">
+            <i class="bi bi-calendar3"></i> Schedule &amp; Audience
+          </div>
+          <div class="row g-3 mb-4">
+            <div class="col-12 col-md-6">
+              <label for="event_date" class="form-label small fw-semibold">Event Date <span class="text-danger">*</span></label>
+              <input
+                type="date"
+                class="form-control"
+                id="event_date"
+                name="event_date"
+                value="{{ brief.event_date if is_edit else '' }}"
+                required
+                {% if locked %}disabled{% endif %}
+              >
+              <div class="invalid-feedback" data-feedback="event_date">Please select a valid event date.</div>
+            </div>
+
+            <div class="col-12 col-md-6">
+              <label for="event_time" class="form-label small fw-semibold">Event Time (24-hour) <span class="text-danger">*</span></label>
+              <input
+                type="time"
+                class="form-control"
+                id="event_time"
+                name="event_time"
+                value="{{ brief.event_time if is_edit else '' }}"
+                required
+                {% if locked %}disabled{% endif %}
+              >
+              <div class="invalid-feedback" data-feedback="event_time">Please select a valid event time.</div>
+            </div>
+
+            <div class="col-12">
+              <label for="target_audience" class="form-label small fw-semibold">Target Audience <span class="text-danger">*</span></label>
+              <textarea
+                class="form-control"
+                id="target_audience"
+                name="target_audience"
+                rows="3"
+                maxlength="1000"
+                placeholder="e.g., Early- and mid-career working professionals with STEM backgrounds exploring part-time graduate study"
+                required
+                {% if locked %}disabled{% endif %}
+              >{{ brief.target_audience if is_edit else '' }}</textarea>
+              <div class="invalid-feedback" data-feedback="target_audience">Please describe the target audience (at least 5 characters).</div>
+            </div>
+          </div>
+
+          <div class="form-section-title">
+            <i class="bi bi-cash-stack"></i> Targets &amp; Paid Budget
+          </div>
+          <div class="row g-3">
+            <div class="col-12 col-md-6">
+              <label for="registration_goal" class="form-label small fw-semibold">Registration Goal <span class="text-danger">*</span></label>
+              <input
+                type="number"
+                class="form-control"
+                id="registration_goal"
+                name="registration_goal"
+                min="1"
+                max="100000"
+                step="1"
+                placeholder="e.g., 150"
+                value="{{ brief.registration_goal if is_edit else '' }}"
+                required
+                {% if locked %}disabled{% endif %}
+              >
+              <div class="form-text">Whole number of target event registrations.</div>
+              <div class="invalid-feedback" data-feedback="registration_goal">Registration goal must be a whole number of at least 1.</div>
+            </div>
+
+            <div class="col-12 col-md-6">
+              <label for="paid_budget" class="form-label small fw-semibold">Paid Marketing Budget (USD) <span class="text-danger">*</span></label>
+              <div class="input-group">
+                <span class="input-group-text">$</span>
+                <input
+                  type="number"
+                  class="form-control"
+                  id="paid_budget"
+                  name="paid_budget"
+                  min="0"
+                  max="10000000"
+                  step="0.01"
+                  placeholder="e.g., 4500.00"
+                  value="{{ '{:.2f}'.format(brief.paid_budget) if is_edit else '' }}"
+                  required
+                  {% if locked %}disabled{% endif %}
+                >
+              </div>
+              <div class="form-text">Enter $0.00 for organic &amp; email-only events.</div>
+              <div class="invalid-feedback" data-feedback="paid_budget">Paid marketing budget must be $0.00 or higher.</div>
+            </div>
+          </div>
+
+          <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-4 pt-3 border-top">
+            <a href="/dashboard" class="btn btn-outline-secondary">
+              <i class="bi bi-arrow-left me-1"></i>Back to Dashboard
+            </a>
+            <div class="d-flex flex-wrap gap-2">
+              {% if is_edit %}
+                <a href="/briefs/{{ brief.id }}/campaigns" class="btn btn-outline-primary">
+                  Go to Campaigns <i class="bi bi-arrow-right ms-1"></i>
+                </a>
+              {% endif %}
+              {% if not locked %}
+                <button id="saveBriefBtn" type="submit" class="btn btn-primary px-4">
+                  <i class="bi bi-check2 me-1"></i>{% if is_edit %}Save Changes{% else %}Create Brief &amp; Continue{% endif %}
+                </button>
+              {% endif %}
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Right Planning Guidance & Benchmarks Column -->
+  <div class="col-12 col-xl-4">
+    <div class="surface-card p-4 mb-3">
+      <h3 class="h6 fw-bold mb-2">
+        <i class="bi bi-bar-chart-line-fill text-primary me-2"></i>Channel Cost Assumptions (USD)
+      </h3>
+      <p class="small text-muted mb-3">
+        Used in Step 2 to forecast estimated registrations using <code>Budget / CPR</code>.
+      </p>
+      {% for ch, cpr in benchmarks.cpr_map.items() %}
+      <div class="benchmark-row">
+        <span class="fw-medium text-secondary">{{ ch }}</span>
+        {% if cpr > 0 %}
+          <span class="badge rounded-pill bg-primary-subtle text-primary">${{ "{:,.2f}".format(cpr) }} / reg</span>
+        {% elif ch == 'Email Marketing' %}
+          <span class="badge rounded-pill bg-success-subtle text-success">$0 paid · {{ benchmarks.email_baseline }} baseline</span>
+        {% else %}
+          <span class="badge rounded-pill bg-success-subtle text-success">$0 paid · {{ benchmarks.organic_baseline }} baseline</span>
+        {% endif %}
+      </div>
+      {% endfor %}
+    </div>
+
+    <div class="surface-card p-4">
+      <h3 class="h6 fw-bold mb-2">
+        <i class="bi bi-lightbulb-fill text-warning me-2"></i>Planning Tips
+      </h3>
+      <ul class="small text-secondary ps-3 mb-0 d-flex flex-column gap-2">
+        <li>Include keywords like <strong>M.S.</strong>, <strong>MBA</strong>, or <strong>working professionals</strong> so LinkedIn Ads are weighted appropriately.</li>
+        <li><strong>Organic Social</strong> and <strong>Email Marketing</strong> always carry a <strong>$0.00</strong> paid budget and documented baseline estimates.</li>
+        <li>Editing an already-approved event brief resets the campaign plan back to <strong>Draft</strong> and records an audit entry.</li>
+      </ul>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="/static/js/brief.js"></script>
+{% endblock %}

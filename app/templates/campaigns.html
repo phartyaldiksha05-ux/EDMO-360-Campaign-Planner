@@ -1,0 +1,228 @@
+{% extends "base.html" %}
+{% block title %}Campaign Plan - {{ brief.title }}{% endblock %}
+{% block page_heading %}Campaign Recommendations{% endblock %}
+{% block page_subheading %}Step 2 of 4 &middot; Select channels, tune USD budgets, and approve the plan{% endblock %}
+
+{% block content %}
+<div class="workflow-stepper mb-3">
+  <a href="/briefs/{{ brief.id }}" class="step-item completed">
+    <span class="step-num"><i class="bi bi-check-lg"></i></span> Event Brief
+  </a>
+  <i class="bi bi-chevron-right text-muted small"></i>
+  <a href="/briefs/{{ brief.id }}/campaigns" class="step-item active">
+    <span class="step-num">2</span> Campaigns
+  </a>
+  <i class="bi bi-chevron-right text-muted small"></i>
+  <a href="/briefs/{{ brief.id }}/assets" class="step-item">
+    <span class="step-num">3</span> Content Studio
+  </a>
+  <i class="bi bi-chevron-right text-muted small"></i>
+  <a href="/briefs/{{ brief.id }}/launch" class="step-item">
+    <span class="step-num">4</span> Launch
+  </a>
+</div>
+
+<!-- Event Context Header Bar -->
+<div class="brief-context-bar d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+  <div class="min-w-0">
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+      <h2 class="h6 fw-bold mb-0 text-dark">{{ brief.title }}</h2>
+      <span class="badge bg-light text-secondary border fw-medium">{{ brief.event_type }}</span>
+    </div>
+    <div class="small text-muted d-flex flex-wrap gap-3">
+      <span><i class="bi bi-mortarboard me-1"></i>{{ brief.program }}</span>
+      <span><i class="bi bi-calendar3 me-1"></i>{{ brief.event_date }} at {{ brief.event_time }}</span>
+      <span class="text-truncate" style="max-width: 460px;"><i class="bi bi-people me-1"></i>{{ brief.target_audience }}</span>
+    </div>
+  </div>
+  <a href="/briefs/{{ brief.id }}" class="btn btn-sm btn-outline-secondary flex-shrink-0">
+    <i class="bi bi-pencil me-1"></i>Edit Brief
+  </a>
+</div>
+
+<div id="campaignAlert" class="alert d-none align-items-start gap-2 small mb-3" role="alert" aria-live="polite">
+  <i id="campaignAlertIcon" class="bi bi-check-circle-fill mt-1 flex-shrink-0"></i>
+  <span id="campaignAlertText"></span>
+</div>
+
+<!-- Top Summary Metrics -->
+<div class="row g-3 mb-4">
+  <div class="col-12 col-sm-6 col-xl-3">
+    <div class="kpi-card p-3 p-xl-4 h-100">
+      <div class="d-flex align-items-start justify-content-between gap-2">
+        <div>
+          <div class="kpi-label">Selected Paid Budget</div>
+          <div class="kpi-value text-dark" id="metricSelectedBudget">${{ "{:,.2f}".format(summary.total_selected_budget) }}</div>
+          <div class="kpi-meta mt-1" id="metricBudgetLimit">Limit: ${{ "{:,.2f}".format(summary.paid_budget_limit) }}</div>
+        </div>
+        <div class="kpi-icon kpi-icon-indigo"><i class="bi bi-currency-dollar"></i></div>
+      </div>
+    </div>
+  </div>
+  <div class="col-12 col-sm-6 col-xl-3">
+    <div class="kpi-card p-3 p-xl-4 h-100">
+      <div class="d-flex align-items-start justify-content-between gap-2">
+        <div>
+          <div class="kpi-label">Est. Registrations</div>
+          <div class="kpi-value text-primary" id="metricEstRegs">{{ "{:,.1f}".format(summary.total_estimated_registrations) }}</div>
+          <div class="kpi-meta mt-1" id="metricSelectedCount">{{ summary.selected_count }} of {{ summary.total_count }} selected</div>
+        </div>
+        <div class="kpi-icon kpi-icon-sky"><i class="bi bi-graph-up-arrow"></i></div>
+      </div>
+    </div>
+  </div>
+  <div class="col-12 col-sm-6 col-xl-3">
+    <div class="kpi-card p-3 p-xl-4 h-100">
+      <div class="d-flex align-items-start justify-content-between gap-2">
+        <div>
+          <div class="kpi-label">Registration Goal</div>
+          <div class="kpi-value text-dark" id="metricGoal">{{ summary.registration_goal }}</div>
+          <div class="kpi-meta mt-1" id="metricRemainingRegs">Remaining needed: {{ "{:,.1f}".format(summary.remaining_registrations_needed) }}</div>
+        </div>
+        <div class="kpi-icon kpi-icon-amber"><i class="bi bi-bullseye"></i></div>
+      </div>
+    </div>
+  </div>
+  <div class="col-12 col-sm-6 col-xl-3">
+    <div class="kpi-card p-3 p-xl-4 h-100 d-flex flex-column justify-content-between">
+      <div class="d-flex align-items-start justify-content-between gap-2">
+        <div>
+          <div class="kpi-label">Plan Status</div>
+          <div class="mt-2" id="planStatusContainer">
+            {% if summary.plan_status == 'approved' %}
+              <span class="badge rounded-pill status-pill-approved"><span class="status-dot"></span>Approved</span>
+            {% elif summary.plan_status == 'launched' %}
+              <span class="badge rounded-pill status-pill-launched"><span class="status-dot"></span>Launched</span>
+            {% else %}
+              <span class="badge rounded-pill status-pill-draft"><span class="status-dot"></span>Draft</span>
+            {% endif %}
+          </div>
+        </div>
+        <div class="kpi-icon kpi-icon-emerald"><i class="bi bi-shield-check"></i></div>
+      </div>
+      <div class="kpi-meta mt-2 text-truncate" id="planApprovalMeta">
+        {% if summary.plan_approved_by_email %}
+          Approved by {{ summary.plan_approved_by_email }}
+        {% else %}
+          Pending approval
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Progress Indicators -->
+<div class="surface-card p-4 mb-4">
+  <div class="row g-4">
+    <div class="col-12 col-md-6">
+      <div class="d-flex justify-content-between small mb-2">
+        <span class="fw-semibold text-dark"><i class="bi bi-wallet2 text-primary me-1"></i>Paid Budget Utilization (USD)</span>
+        <span id="budgetProgressLabel" class="text-muted fw-medium">
+          ${{ "{:,.2f}".format(summary.total_selected_budget) }} / ${{ "{:,.2f}".format(summary.paid_budget_limit) }}
+        </span>
+      </div>
+      <div class="progress progress-slim">
+        {% set budget_pct = ((summary.total_selected_budget / summary.paid_budget_limit) * 100) if summary.paid_budget_limit > 0 else (100 if summary.budget_exceeded else 0) %}
+        <div
+          id="budgetProgressBar"
+          class="progress-bar {% if summary.budget_exceeded %}bg-danger{% else %}bg-primary{% endif %}"
+          style="width: {{ [budget_pct, 100] | min }}%"
+        ></div>
+      </div>
+      <div id="budgetValidationHint" class="small mt-2 {% if summary.budget_exceeded %}text-danger fw-medium{% else %}text-muted{% endif %}">
+        {% if summary.budget_exceeded %}
+          Budget exceeded! Reduce selected paid budgets before saving or approving.
+        {% else %}
+          Remaining paid budget: ${{ "{:,.2f}".format(summary.remaining_paid_budget) }}
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="col-12 col-md-6">
+      <div class="d-flex justify-content-between small mb-2">
+        <span class="fw-semibold text-dark"><i class="bi bi-flag-fill text-success me-1"></i>Registration Goal Coverage</span>
+        <span id="goalProgressLabel" class="text-muted fw-medium">{{ "{:.1f}".format(summary.goal_coverage_percent) }}% of {{ summary.registration_goal }}</span>
+      </div>
+      <div class="progress progress-slim">
+        <div
+          id="goalProgressBar"
+          class="progress-bar {% if summary.goal_coverage_percent >= 100 %}bg-success{% else %}bg-indigo-soft{% endif %}"
+          style="width: {{ summary.goal_coverage_percent }}%"
+        ></div>
+      </div>
+      <div id="goalCoverageHint" class="small text-muted mt-2">
+        {% if summary.remaining_registrations_needed <= 0 %}
+          Registration goal is projected to be met!
+        {% else %}
+          {{ "{:,.1f}".format(summary.remaining_registrations_needed) }} more registrations needed to reach goal.
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Toolbar -->
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <div class="d-flex align-items-center gap-2">
+    <h2 class="h6 fw-bold mb-0">Recommended Channels</h2>
+    <span id="unsavedBadge" class="badge rounded-pill bg-warning-subtle text-warning-emphasis border border-warning-subtle d-none">
+      Unsaved changes
+    </span>
+  </div>
+  <div class="d-flex flex-wrap gap-2">
+    <button id="generateBtn" type="button" class="btn btn-outline-secondary btn-sm px-3" {% if summary.plan_status == 'launched' %}disabled{% endif %}>
+      <i class="bi bi-stars me-1"></i>{% if campaigns %}Regenerate{% else %}Generate Recommendations{% endif %}
+    </button>
+    <button id="savePlanBtn" type="button" class="btn btn-outline-primary btn-sm px-3" {% if not campaigns or summary.plan_status == 'launched' %}disabled{% endif %}>
+      <i class="bi bi-save me-1"></i>Save Changes
+    </button>
+    <button id="approvePlanBtn" type="button" class="btn btn-success btn-sm px-3" {% if not campaigns or summary.plan_status == 'launched' %}disabled{% endif %}>
+      <i class="bi bi-check2-circle me-1"></i>Approve Campaign Plan
+    </button>
+  </div>
+</div>
+
+<!-- Campaign Cards Container -->
+<div id="campaignCardsHost" class="row g-3"></div>
+
+<script type="application/json" id="initialPlanData">
+{
+  "brief_id": {{ brief.id }},
+  "summary": {
+    "paid_budget_limit": {{ summary.paid_budget_limit }},
+    "total_selected_budget": {{ summary.total_selected_budget }},
+    "remaining_paid_budget": {{ summary.remaining_paid_budget }},
+    "budget_exceeded": {{ "true" if summary.budget_exceeded else "false" }},
+    "selected_count": {{ summary.selected_count }},
+    "total_count": {{ summary.total_count }},
+    "total_estimated_registrations": {{ summary.total_estimated_registrations }},
+    "registration_goal": {{ summary.registration_goal }},
+    "remaining_registrations_needed": {{ summary.remaining_registrations_needed }},
+    "goal_coverage_percent": {{ summary.goal_coverage_percent }},
+    "plan_status": "{{ summary.plan_status }}",
+    "plan_approved_by_email": {{ summary.plan_approved_by_email | tojson }}
+  },
+  "campaigns": [
+    {% for c in campaigns %}
+    {
+      "id": {{ c.id }},
+      "campaign_name": {{ c.campaign_name | tojson }},
+      "channel": {{ c.channel | tojson }},
+      "target_audience": {{ c.target_audience | tojson }},
+      "rationale": {{ c.rationale | tojson }},
+      "is_paid": {{ "true" if c.is_paid else "false" }},
+      "is_selected": {{ "true" if c.is_selected else "false" }},
+      "cost_per_registration": {{ c.cost_per_registration }},
+      "budget": {{ c.budget }},
+      "estimated_registrations": {{ c.estimated_registrations }},
+      "estimate_note": {{ c.estimate_note | tojson }}
+    }{% if not loop.last %},{% endif %}
+    {% endfor %}
+  ]
+}
+</script>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="/static/js/campaigns.js"></script>
+{% endblock %}

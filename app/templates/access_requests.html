@@ -1,0 +1,187 @@
+{% extends "base.html" %}
+{% block title %}Access Requests{% endblock %}
+{% block page_heading %}Access Requests{% endblock %}
+{% block page_subheading %}Review onboarding requests and assign least-privilege roles{% endblock %}
+
+{% block content %}
+<div id="reviewAlert" class="alert d-none align-items-start gap-2 small mb-3" role="alert" aria-live="polite">
+  <i id="reviewAlertIcon" class="bi bi-check-circle-fill mt-1 flex-shrink-0"></i>
+  <span id="reviewAlertText"></span>
+</div>
+
+<!-- KPI Strip -->
+<div class="row g-3 mb-4">
+  <div class="col-12 col-sm-6 col-xl-3">
+    <div class="kpi-card p-3 p-xl-4 h-100">
+      <div class="d-flex align-items-start justify-content-between gap-2">
+        <div>
+          <div class="kpi-label">Pending Review</div>
+          <div class="kpi-value text-warning" id="countPending">{{ counts.pending }}</div>
+          <div class="kpi-meta mt-1">Awaiting administrator decision</div>
+        </div>
+        <div class="kpi-icon kpi-icon-amber"><i class="bi bi-hourglass-split"></i></div>
+      </div>
+    </div>
+  </div>
+  <div class="col-12 col-sm-6 col-xl-3">
+    <div class="kpi-card p-3 p-xl-4 h-100">
+      <div class="d-flex align-items-start justify-content-between gap-2">
+        <div>
+          <div class="kpi-label">Approved</div>
+          <div class="kpi-value text-success" id="countApproved">{{ counts.approved }}</div>
+          <div class="kpi-meta mt-1">Accounts provisioned</div>
+        </div>
+        <div class="kpi-icon kpi-icon-emerald"><i class="bi bi-person-check-fill"></i></div>
+      </div>
+    </div>
+  </div>
+  <div class="col-12 col-sm-6 col-xl-3">
+    <div class="kpi-card p-3 p-xl-4 h-100">
+      <div class="d-flex align-items-start justify-content-between gap-2">
+        <div>
+          <div class="kpi-label">Rejected</div>
+          <div class="kpi-value text-danger" id="countRejected">{{ counts.rejected }}</div>
+          <div class="kpi-meta mt-1">Declined requests</div>
+        </div>
+        <div class="kpi-icon" style="background-color:#fee2e2;color:#dc2626;"><i class="bi bi-person-x-fill"></i></div>
+      </div>
+    </div>
+  </div>
+  <div class="col-12 col-sm-6 col-xl-3">
+    <div class="kpi-card p-3 p-xl-4 h-100">
+      <div class="d-flex align-items-start justify-content-between gap-2">
+        <div>
+          <div class="kpi-label">Total Requests</div>
+          <div class="kpi-value text-dark" id="countTotal">{{ counts.total }}</div>
+          <div class="kpi-meta mt-1">All recorded submissions</div>
+        </div>
+        <div class="kpi-icon kpi-icon-indigo"><i class="bi bi-inbox-fill"></i></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Requests Queue Card -->
+<div class="surface-card overflow-hidden">
+  <div class="bg-white border-bottom py-3 px-4 d-flex flex-wrap align-items-center justify-content-between gap-3">
+    <div>
+      <h2 class="h6 fw-bold mb-0">Request Queue</h2>
+      <div class="small text-muted">Approvals default to <strong>Admissions Advisor</strong> (least privilege) and never auto-grant Campaign Planner access.</div>
+    </div>
+    <div class="btn-group btn-group-sm" role="group" aria-label="Filter access requests">
+      <button type="button" class="btn btn-outline-primary active filter-btn" data-filter="all">All</button>
+      <button type="button" class="btn btn-outline-primary filter-btn" data-filter="pending">Pending</button>
+      <button type="button" class="btn btn-outline-primary filter-btn" data-filter="approved">Approved</button>
+      <button type="button" class="btn btn-outline-primary filter-btn" data-filter="rejected">Rejected</button>
+    </div>
+  </div>
+
+  <div id="requestsTableHost"></div>
+</div>
+
+<!-- Approve Modal -->
+<div class="modal fade" id="approveModal" tabindex="-1" aria-labelledby="approveModalTitle" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-0 shadow">
+      <div class="modal-header border-bottom">
+        <h3 class="modal-title h6 fw-bold" id="approveModalTitle">Approve Access Request</h3>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body p-4">
+        <p class="small text-secondary mb-3">
+          Create an active account for <strong id="approveRequesterName"></strong>
+          (<span id="approveRequesterEmail" class="text-dark"></span>).
+        </p>
+
+        <div class="mb-3">
+          <label for="approveRoleSelect" class="form-label small fw-semibold">Assigned Role</label>
+          <select id="approveRoleSelect" class="form-select">
+            <option value="admissions_advisor" selected>Admissions Advisor (Restricted &mdash; No Planner Access)</option>
+            <option value="marketing_user">Marketing User (Full Campaign Planner Access)</option>
+          </select>
+          <div id="rolePrivilegeNote" class="form-text text-muted">
+            Least-privilege default: Admissions Advisors receive HTTP 403 on Campaign Planner pages and APIs.
+          </div>
+        </div>
+
+        <div class="mb-2">
+          <label for="approveNoteInput" class="form-label small fw-semibold">Review Note (optional)</label>
+          <textarea id="approveNoteInput" class="form-control" rows="2" maxlength="500" placeholder="Optional note saved to the audit log..."></textarea>
+        </div>
+      </div>
+      <div class="modal-footer border-top">
+        <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+        <button type="button" id="confirmApproveBtn" class="btn btn-success btn-sm px-3">
+          <i class="bi bi-check2-circle me-1"></i>Approve &amp; Create Account
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Reject Modal -->
+<div class="modal fade" id="rejectModal" tabindex="-1" aria-labelledby="rejectModalTitle" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-0 shadow">
+      <div class="modal-header border-bottom">
+        <h3 class="modal-title h6 fw-bold" id="rejectModalTitle">Reject Access Request</h3>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body p-4">
+        <p class="small text-secondary mb-3">
+          Reject the access request from <strong id="rejectRequesterName"></strong>
+          (<span id="rejectRequesterEmail" class="text-dark"></span>). No account will be created.
+        </p>
+        <div>
+          <label for="rejectNoteInput" class="form-label small fw-semibold">Reason / Review Note (optional)</label>
+          <textarea id="rejectNoteInput" class="form-control" rows="2" maxlength="500" placeholder="Optional reason recorded in the audit log..."></textarea>
+        </div>
+      </div>
+      <div class="modal-footer border-top">
+        <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+        <button type="button" id="confirmRejectBtn" class="btn btn-danger btn-sm px-3">
+          <i class="bi bi-x-circle me-1"></i>Confirm Rejection
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- One-Time Onboarding Password Modal -->
+<div class="modal fade" id="onboardingModal" tabindex="-1" aria-labelledby="onboardingModalTitle" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-0 shadow">
+      <div class="modal-header border-bottom">
+        <h3 class="modal-title h6 fw-bold text-success" id="onboardingModalTitle">
+          <i class="bi bi-check-circle-fill me-1"></i>Account Created
+        </h3>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body p-4">
+        <p class="small text-secondary mb-3">
+          The account below is now active with a salted <code>scrypt</code> password hash. Share this one-time setup password securely with the user — it is <strong>not</strong> stored in plaintext or written to audit logs.
+        </p>
+        <div class="bg-light border rounded-3 p-3 small d-flex flex-column gap-2">
+          <div><span class="text-muted">Email:</span> <strong id="onboardEmail"></strong></div>
+          <div><span class="text-muted">Assigned Role:</span> <strong id="onboardRole"></strong></div>
+          <div class="d-flex align-items-center justify-content-between gap-2">
+            <div><span class="text-muted">One-Time Password:</span> <code id="onboardPassword" class="fw-bold text-dark"></code></div>
+            <button type="button" id="copyTempPasswordBtn" class="btn btn-sm btn-outline-secondary">
+              <i class="bi bi-clipboard me-1"></i>Copy
+            </button>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer border-top">
+        <button type="button" class="btn btn-primary btn-sm px-4" data-bs-dismiss="modal">Done</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script type="application/json" id="initialRequestsData">{{ requests | tojson }}</script>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="/static/js/access_requests.js"></script>
+{% endblock %}

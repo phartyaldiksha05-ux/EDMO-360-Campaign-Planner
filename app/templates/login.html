@@ -1,0 +1,290 @@
+{% extends "base.html" %}
+{% block title %}Sign In{% endblock %}
+
+{% block standalone_content %}
+<div class="auth-split">
+  <!-- Left Brand & Product Showcase Panel -->
+  <section class="auth-brand-panel" aria-label="Platform Overview">
+    <div class="auth-brand-content">
+      <div class="d-flex align-items-center gap-3 mb-5">
+        <div class="brand-mark brand-mark-lg">E</div>
+        <div>
+          <div class="fw-bold fs-5 text-white lh-1">EDMO 360</div>
+          <div class="small text-slate-400 mt-1">{{ institution_name }}</div>
+        </div>
+      </div>
+
+      <div class="auth-eyebrow">
+        <i class="bi bi-mortarboard-fill"></i>
+        Enrollment Marketing Platform
+      </div>
+
+      <h1 class="auth-hero-title">
+        Plan smarter university campaigns from brief to launch.
+      </h1>
+      <p class="auth-hero-copy">
+        Coordinate event briefs, multi-channel paid and organic budgets, registration forecasts, and governance approvals in one workspace built for {{ institution_name }}.
+      </p>
+
+      <div class="auth-feature-list">
+        <div class="auth-feature-item">
+          <div class="auth-feature-icon"><i class="bi bi-bullseye"></i></div>
+          <div>
+            <div class="fw-semibold text-white small">Data-backed channel recommendations</div>
+            <div class="text-slate-400 small">4&ndash;6 tailored campaigns with transparent USD Cost-Per-Registration math.</div>
+          </div>
+        </div>
+        <div class="auth-feature-item">
+          <div class="auth-feature-icon"><i class="bi bi-shield-lock"></i></div>
+          <div>
+            <div class="fw-semibold text-white small">Role-based access &amp; budget guardrails</div>
+            <div class="text-slate-400 small">Server-enforced paid caps, CSRF protection, and complete approval resets on edit.</div>
+          </div>
+        </div>
+        <div class="auth-feature-item">
+          <div class="auth-feature-icon"><i class="bi bi-clipboard2-check"></i></div>
+          <div>
+            <div class="fw-semibold text-white small">Full enrollment marketing audit trail</div>
+            <div class="text-slate-400 small">Every brief update, budget adjustment, approval, and launch tied to verified identity.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="auth-mini-stats">
+      <div class="auth-stat-card">
+        <div class="auth-stat-value">6</div>
+        <div class="auth-stat-label">Supported Channels</div>
+      </div>
+      <div class="auth-stat-card">
+        <div class="auth-stat-value">USD</div>
+        <div class="auth-stat-label">CPR Forecasting</div>
+      </div>
+      <div class="auth-stat-card">
+        <div class="auth-stat-value">100%</div>
+        <div class="auth-stat-label">Audited Workflow</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Right Sign-In Form Panel -->
+  <section class="auth-form-panel" aria-label="Sign In Form">
+    <div class="auth-form-inner">
+      <div class="mb-4">
+        <div class="text-uppercase fw-semibold small mb-1" style="color: var(--edmo-primary); letter-spacing: 0.06em;">
+          Welcome back
+        </div>
+        <h2 class="h3 fw-bold mb-2 text-dark">Sign in to your account</h2>
+        <p class="text-secondary small mb-0">
+          Use your {{ institution_name }} email address to access the Campaign Planner.
+        </p>
+      </div>
+
+      <div id="loginError" class="alert alert-danger d-none align-items-start gap-2 small py-2 px-3 mb-3" role="alert" aria-live="polite">
+        <i class="bi bi-exclamation-circle-fill mt-1 flex-shrink-0"></i>
+        <span id="loginErrorText"></span>
+      </div>
+
+      <form id="loginForm" novalidate>
+        <div class="mb-3">
+          <label for="email" class="form-label small fw-semibold">University Email</label>
+          <input
+            type="email"
+            class="form-control"
+            id="email"
+            name="email"
+            placeholder="name@connected.example.edu"
+            autocomplete="email"
+            aria-describedby="emailFeedback"
+            required
+          >
+          <div id="emailFeedback" class="invalid-feedback">Please enter your university email address.</div>
+        </div>
+
+        <div class="mb-4">
+          <label for="password" class="form-label small fw-semibold">Password</label>
+          <div class="input-group input-password-group">
+            <input
+              type="password"
+              class="form-control"
+              id="password"
+              name="password"
+              placeholder="Enter your password"
+              autocomplete="current-password"
+              aria-describedby="passwordFeedback"
+              required
+            >
+            <button
+              type="button"
+              id="togglePasswordBtn"
+              class="btn password-toggle-btn"
+              aria-label="Show password"
+              title="Show password"
+            >
+              <i class="bi bi-eye" id="togglePasswordIcon"></i>
+            </button>
+          </div>
+          <div id="passwordFeedback" class="invalid-feedback">Please enter your password.</div>
+        </div>
+
+        <button id="loginSubmit" type="submit" class="btn btn-primary auth-submit-btn w-100 d-flex align-items-center justify-content-center gap-2">
+          <span id="loginSpinner" class="spinner-border spinner-border-sm d-none" role="status" aria-hidden="true"></span>
+          <span id="loginSubmitLabel">Sign in to EDMO 360</span>
+          <i id="loginSubmitArrow" class="bi bi-arrow-right"></i>
+        </button>
+      </form>
+
+      <div class="text-center mt-3 small">
+        <span class="text-secondary">Don&rsquo;t have an account?</span>
+        <a href="/request-access" class="fw-semibold text-decoration-none ms-1" style="color: var(--edmo-primary);">Request Access</a>
+      </div>
+
+      <div class="auth-security-note mt-4 d-flex align-items-start gap-2">
+        <i class="bi bi-shield-check text-primary mt-1 flex-shrink-0"></i>
+        <div>
+          Protected by server-side sessions, hashed credentials, and role-based access control.
+          Admissions Advisors are restricted from modifying or viewing campaign planner APIs.
+        </div>
+      </div>
+
+      <div class="text-center mt-4 small text-muted">
+        &copy; {{ institution_name }} &middot; EDMO 360 Campaign Planner
+      </div>
+    </div>
+  </section>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  (function () {
+    const form = document.getElementById("loginForm");
+    const emailInput = document.getElementById("email");
+    const passwordInput = document.getElementById("password");
+    const emailFeedback = document.getElementById("emailFeedback");
+    const passwordFeedback = document.getElementById("passwordFeedback");
+    const errBox = document.getElementById("loginError");
+    const errText = document.getElementById("loginErrorText");
+    const submitBtn = document.getElementById("loginSubmit");
+    const spinner = document.getElementById("loginSpinner");
+    const submitLabel = document.getElementById("loginSubmitLabel");
+    const submitArrow = document.getElementById("loginSubmitArrow");
+    const toggleBtn = document.getElementById("togglePasswordBtn");
+    const toggleIcon = document.getElementById("togglePasswordIcon");
+
+    function showBanner(message) {
+      errText.textContent = message;
+      errBox.classList.remove("d-none");
+      errBox.classList.add("d-flex");
+    }
+
+    function hideBanner() {
+      errBox.classList.add("d-none");
+      errBox.classList.remove("d-flex");
+      errText.textContent = "";
+    }
+
+    function setFieldError(input, feedbackEl, message) {
+      input.classList.add("is-invalid");
+      input.setAttribute("aria-invalid", "true");
+      feedbackEl.textContent = message;
+      feedbackEl.classList.add("d-block");
+    }
+
+    function clearFieldError(input, feedbackEl) {
+      input.classList.remove("is-invalid");
+      input.removeAttribute("aria-invalid");
+      feedbackEl.classList.remove("d-block");
+    }
+
+    function setLoading(isLoading) {
+      submitBtn.disabled = isLoading;
+      emailInput.readOnly = isLoading;
+      passwordInput.readOnly = isLoading;
+      spinner.classList.toggle("d-none", !isLoading);
+      submitArrow.classList.toggle("d-none", isLoading);
+      submitLabel.textContent = isLoading ? "Signing in..." : "Sign in to EDMO 360";
+    }
+
+    function validateEmailFormat(value) {
+      return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
+    }
+
+    emailInput.addEventListener("input", () => {
+      clearFieldError(emailInput, emailFeedback);
+      hideBanner();
+    });
+
+    passwordInput.addEventListener("input", () => {
+      clearFieldError(passwordInput, passwordFeedback);
+      hideBanner();
+    });
+
+    toggleBtn.addEventListener("click", () => {
+      const showing = passwordInput.type === "text";
+      passwordInput.type = showing ? "password" : "text";
+      toggleIcon.className = showing ? "bi bi-eye" : "bi bi-eye-slash";
+      toggleBtn.setAttribute("aria-label", showing ? "Show password" : "Hide password");
+      toggleBtn.setAttribute("title", showing ? "Show password" : "Hide password");
+    });
+
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      hideBanner();
+      clearFieldError(emailInput, emailFeedback);
+      clearFieldError(passwordInput, passwordFeedback);
+
+      const email = emailInput.value.trim();
+      const password = passwordInput.value;
+      let hasError = false;
+
+      if (!email) {
+        setFieldError(emailInput, emailFeedback, "Please enter your university email address.");
+        hasError = true;
+      } else if (!validateEmailFormat(email)) {
+        setFieldError(emailInput, emailFeedback, "Please enter a valid email address (for example, name@connected.example.edu).");
+        hasError = true;
+      }
+
+      if (!password) {
+        setFieldError(passwordInput, passwordFeedback, "Please enter your password.");
+        hasError = true;
+      }
+
+      if (hasError) {
+        (emailInput.classList.contains("is-invalid") ? emailInput : passwordInput).focus();
+        return;
+      }
+
+      setLoading(true);
+      try {
+        const data = await window.edmoApi.request("/api/auth/login", {
+          method: "POST",
+          body: JSON.stringify({ email, password }),
+          skipCsrf: true,
+        });
+        window.location.href = data.redirect_url || "/dashboard";
+      } catch (err) {
+        const fieldErrors = err.fieldErrors || {};
+        if (fieldErrors.email) {
+          setFieldError(emailInput, emailFeedback, fieldErrors.email);
+        }
+        if (fieldErrors.password) {
+          setFieldError(passwordInput, passwordFeedback, fieldErrors.password);
+        }
+
+        if (err.status === 401) {
+          showBanner("Invalid email or password. Please check your credentials and try again.");
+        } else if (err.status === 403) {
+          showBanner(err.message || "Your account does not have permission to sign in here.");
+        } else if (err.status === 422 && Object.keys(fieldErrors).length > 0) {
+          showBanner("Please fix the highlighted fields before signing in.");
+        } else {
+          showBanner(err.message || "Unable to sign in right now. Please try again.");
+        }
+        setLoading(false);
+      }
+    });
+  })();
+</script>
+{% endblock %}

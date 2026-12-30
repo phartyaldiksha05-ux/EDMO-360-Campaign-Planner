@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block title %}Launch - {{ brief.title }}{% endblock %}
+{% block page_heading %}Launch Center{% endblock %}
+{% block page_subheading %}Step 4 of 4 &middot; {{ brief.title }} ({{ brief.program }}){% endblock %}
+
+{% block content %}
+<div class="workflow-stepper mb-3">
+  <a href="/briefs/{{ brief.id }}" class="step-item completed">
+    <span class="step-num"><i class="bi bi-check-lg"></i></span> Event Brief
+  </a>
+  <i class="bi bi-chevron-right text-muted small"></i>
+  <a href="/briefs/{{ brief.id }}/campaigns" class="step-item {% if brief.plan_status.value in ['approved', 'launched'] %}completed{% endif %}">
+    <span class="step-num">{% if brief.plan_status.value in ['approved', 'launched'] %}<i class="bi bi-check-lg"></i>{% else %}2{% endif %}</span> Campaigns
+  </a>
+  <i class="bi bi-chevron-right text-muted small"></i>
+  <a href="/briefs/{{ brief.id }}/assets" class="step-item {% if readiness.already_launched %}completed{% endif %}">
+    <span class="step-num">{% if readiness.already_launched %}<i class="bi bi-check-lg"></i>{% else %}3{% endif %}</span> Content Studio
+  </a>
+  <i class="bi bi-chevron-right text-muted small"></i>
+  <a href="/briefs/{{ brief.id }}/launch" class="step-item active">
+    <span class="step-num">4</span> Launch
+  </a>
+</div>
+
+<div id="launchAlert" class="alert d-none align-items-start gap-2 small mb-3" role="alert" aria-live="polite">
+  <i id="launchAlertIcon" class="bi bi-check-circle-fill mt-1 flex-shrink-0"></i>
+  <div id="launchAlertText"></div>
+</div>
+
+<!-- Simulated Launch Banner -->
+<div class="alert alert-light border d-flex align-items-center gap-2 small mb-4">
+  <i class="bi bi-info-circle-fill text-primary"></i>
+  <span><strong>Simulated Launch Mode:</strong> Launching records an immutable snapshot in SQLite and logs an audit entry. No external advertising platforms are charged or contacted.</span>
+</div>
+
+<div id="launchContentHost"></div>
+
+<!-- Confirmation Modal -->
+<div class="modal fade" id="confirmLaunchModal" tabindex="-1" aria-labelledby="confirmLaunchTitle" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-0 shadow">
+      <div class="modal-header border-bottom">
+        <h3 class="modal-title h6 fw-bold" id="confirmLaunchTitle">
+          <i class="bi bi-rocket-takeoff-fill text-primary me-1"></i>Confirm Simulated Launch
+        </h3>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body p-4">
+        <p class="small text-secondary mb-3">
+          You are about to launch <strong>{{ brief.title }}</strong> in simulated mode. Once launched, the event brief, campaigns, and assets will be locked from further edits, and duplicate launches will be blocked.
+        </p>
+        <div class="bg-light border rounded-3 p-3 small d-flex flex-column gap-1">
+          <div><span class="text-muted">Selected Campaigns:</span> <strong id="modalCampCount"></strong></div>
+          <div><span class="text-muted">Total Paid Budget (USD):</span> <strong id="modalTotalBudget"></strong></div>
+          <div><span class="text-muted">Projected Registrations:</span> <strong id="modalTotalEst"></strong></div>
+        </div>
+      </div>
+      <div class="modal-footer border-top">
+        <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+        <button type="button" id="executeLaunchBtn" class="btn btn-success btn-sm px-4">
+          <i class="bi bi-rocket-takeoff me-1"></i>Confirm &amp; Launch
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script type="application/json" id="initialLaunchData">{{ readiness | tojson }}</script>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="/static/js/launch.js"></script>
+{% endblock %}

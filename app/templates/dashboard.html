@@ -1,0 +1,198 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block page_heading %}Marketing Dashboard{% endblock %}
+{% block page_subheading %}{{ institution_name }} &middot; Enrollment event planning and campaign performance overview{% endblock %}
+
+{% block content %}
+<!-- Hero Banner -->
+<div class="dashboard-hero d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+  <div>
+    <div class="small text-uppercase fw-semibold mb-1" style="color: #a5b4fc; letter-spacing: 0.08em;">
+      {{ institution_name }} &middot; EDMO 360
+    </div>
+    <h2 class="h4 fw-bold mb-1">Welcome back, {{ current_user.full_name.split(' ')[0] }}</h2>
+    <p class="mb-0 small" style="color: #cbd5e1; max-width: 600px;">
+      Manage enrollment event briefs, generate multi-channel budget recommendations, and enforce server-side approval guardrails.
+    </p>
+  </div>
+  <div class="d-flex flex-wrap gap-2">
+    <a href="/briefs/new" class="btn btn-light fw-semibold px-3">
+      <i class="bi bi-plus-circle-fill text-primary me-1"></i>New Event Brief
+    </a>
+  </div>
+</div>
+
+<!-- KPI Strip -->
+<div class="row g-3 mb-4">
+  <div class="col-12 col-sm-6 col-xl-3">
+    <div class="kpi-card p-3 p-xl-4 h-100">
+      <div class="d-flex align-items-start justify-content-between gap-2">
+        <div>
+          <div class="kpi-label">Event Briefs</div>
+          <div class="kpi-value text-dark">{{ metrics.total_briefs }}</div>
+          <div class="kpi-meta mt-1">Total events in workspace</div>
+        </div>
+        <div class="kpi-icon kpi-icon-indigo"><i class="bi bi-calendar-event-fill"></i></div>
+      </div>
+    </div>
+  </div>
+  <div class="col-12 col-sm-6 col-xl-3">
+    <div class="kpi-card p-3 p-xl-4 h-100">
+      <div class="d-flex align-items-start justify-content-between gap-2">
+        <div>
+          <div class="kpi-label">Approved Plans</div>
+          <div class="kpi-value text-success">{{ metrics.approved_plans }}</div>
+          <div class="kpi-meta mt-1">Ready for content generation</div>
+        </div>
+        <div class="kpi-icon kpi-icon-emerald"><i class="bi bi-patch-check-fill"></i></div>
+      </div>
+    </div>
+  </div>
+  <div class="col-12 col-sm-6 col-xl-3">
+    <div class="kpi-card p-3 p-xl-4 h-100">
+      <div class="d-flex align-items-start justify-content-between gap-2">
+        <div>
+          <div class="kpi-label">Launched</div>
+          <div class="kpi-value text-primary">{{ metrics.launched_campaigns }}</div>
+          <div class="kpi-meta mt-1">Simulated launches complete</div>
+        </div>
+        <div class="kpi-icon kpi-icon-sky"><i class="bi bi-rocket-takeoff-fill"></i></div>
+      </div>
+    </div>
+  </div>
+  <div class="col-12 col-sm-6 col-xl-3">
+    <div class="kpi-card p-3 p-xl-4 h-100">
+      <div class="d-flex align-items-start justify-content-between gap-2">
+        <div>
+          <div class="kpi-label">Audit Events</div>
+          <div class="kpi-value text-dark">{{ metrics.audit_events }}</div>
+          <div class="kpi-meta mt-1">Edits, approvals &amp; launches</div>
+        </div>
+        <div class="kpi-icon kpi-icon-amber"><i class="bi bi-clock-history"></i></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Event Briefs Table Card -->
+<div class="surface-card overflow-hidden" id="events-table">
+  <div class="bg-white border-bottom py-3 px-4 d-flex flex-wrap align-items-center justify-content-between gap-3">
+    <div>
+      <h2 class="h6 fw-bold mb-0">Event Briefs &amp; Campaign Plans</h2>
+      <div class="small text-muted">Review active events, track USD budget utilization, or jump into campaign planning.</div>
+    </div>
+    <div class="d-flex flex-wrap align-items-center gap-2">
+      {% if briefs %}
+      <div class="input-group input-group-sm" style="width: 240px;">
+        <span class="input-group-text bg-white border-end-0"><i class="bi bi-search text-muted"></i></span>
+        <input type="search" id="briefSearchInput" class="form-control border-start-0" placeholder="Search title or program..." aria-label="Search event briefs">
+      </div>
+      {% endif %}
+      <a href="/briefs/new" class="btn btn-primary btn-sm px-3">
+        <i class="bi bi-plus-lg me-1"></i>New Brief
+      </a>
+    </div>
+  </div>
+
+  {% if briefs %}
+  <div class="table-responsive">
+    <table class="table planner-table align-middle mb-0">
+      <thead>
+        <tr>
+          <th class="ps-4">Event</th>
+          <th>Program</th>
+          <th>Schedule</th>
+          <th class="text-end">Paid Budget (USD)</th>
+          <th class="text-end">Goal vs. Est.</th>
+          <th>Status</th>
+          <th class="text-end pe-4">Actions</th>
+        </tr>
+      </thead>
+      <tbody id="briefsTableBody">
+        {% for b in briefs %}
+        {% set util_pct = ((b.selected_budget / b.paid_budget) * 100) if b.paid_budget > 0 else 0 %}
+        <tr data-search="{{ (b.title ~ ' ' ~ b.program ~ ' ' ~ b.event_type) | lower }}">
+          <td class="ps-4">
+            <a href="/briefs/{{ b.id }}/campaigns" class="fw-semibold text-dark text-decoration-none d-block">{{ b.title }}</a>
+            <div class="small text-muted mt-1">
+              <span class="badge bg-light text-secondary border fw-normal me-1">{{ b.event_type }}</span>
+              {{ b.selected_count }}/{{ b.campaign_count }} channels selected
+            </div>
+          </td>
+          <td class="fw-medium text-secondary">{{ b.program }}</td>
+          <td class="text-nowrap">
+            <div class="fw-medium">{{ b.event_date }}</div>
+            <div class="small text-muted"><i class="bi bi-clock me-1"></i>{{ b.event_time }}</div>
+          </td>
+          <td class="text-end text-nowrap">
+            <div class="fw-semibold">${{ "{:,.2f}".format(b.paid_budget) }}</div>
+            <div class="small text-muted">Allocated: ${{ "{:,.2f}".format(b.selected_budget) }}</div>
+            <div class="table-mini-progress">
+              <div class="h-100 {% if b.selected_budget > b.paid_budget %}bg-danger{% else %}bg-primary{% endif %}" style="width: {{ [util_pct, 100] | min }}%"></div>
+            </div>
+          </td>
+          <td class="text-end text-nowrap">
+            <div class="fw-semibold">{{ b.registration_goal }} <span class="text-muted fw-normal small">goal</span></div>
+            <div class="small {% if b.estimated_registrations >= b.registration_goal %}text-success fw-medium{% else %}text-muted{% endif %}">
+              Est. {{ "{:,.1f}".format(b.estimated_registrations) }}
+            </div>
+          </td>
+          <td>
+            {% if b.plan_status == 'approved' %}
+              <span class="badge rounded-pill status-pill-approved"><span class="status-dot"></span>Approved</span>
+            {% elif b.plan_status == 'launched' %}
+              <span class="badge rounded-pill status-pill-launched"><span class="status-dot"></span>Launched</span>
+            {% else %}
+              <span class="badge rounded-pill status-pill-draft"><span class="status-dot"></span>Draft</span>
+            {% endif %}
+          </td>
+          <td class="text-end pe-4 text-nowrap">
+            <div class="btn-group btn-group-sm">
+              <a href="/briefs/{{ b.id }}" class="btn btn-outline-secondary" title="Edit Brief">Brief</a>
+              <a href="/briefs/{{ b.id }}/campaigns" class="btn btn-outline-primary" title="Campaigns">Campaigns</a>
+              <a href="/briefs/{{ b.id }}/assets" class="btn btn-outline-primary" title="Content Studio">Content</a>
+              <a href="/briefs/{{ b.id }}/launch" class="btn btn-outline-success" title="Launch Center">Launch</a>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div id="noSearchResults" class="d-none p-4 text-center text-muted small">
+    No event briefs match your search.
+  </div>
+  {% else %}
+  <div class="p-5 text-center">
+    <div class="empty-state-icon mx-auto mb-3"><i class="bi bi-calendar-plus"></i></div>
+    <h3 class="h6 fw-bold mb-1">No event briefs yet</h3>
+    <p class="text-muted small mb-4 mx-auto" style="max-width: 420px;">
+      Create your first Connected University event brief to automatically generate 4&ndash;6 tailored campaign recommendations with USD budget and registration forecasts.
+    </p>
+    <a href="/briefs/new" class="btn btn-primary px-4">
+      <i class="bi bi-plus-lg me-1"></i>Create Your First Event Brief
+    </a>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  const searchInput = document.getElementById("briefSearchInput");
+  if (searchInput) {
+    const rows = Array.from(document.querySelectorAll("#briefsTableBody tr"));
+    const emptyMsg = document.getElementById("noSearchResults");
+    searchInput.addEventListener("input", () => {
+      const q = searchInput.value.trim().toLowerCase();
+      let visible = 0;
+      for (const row of rows) {
+        const match = !q || (row.dataset.search || "").includes(q);
+        row.classList.toggle("d-none", !match);
+        if (match) visible += 1;
+      }
+      if (emptyMsg) emptyMsg.classList.toggle("d-none", visible > 0);
+    });
+  }
+</script>
+{% endblock %}
