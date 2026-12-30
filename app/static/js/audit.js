@@ -51,6 +51,7 @@
             <tr>
               <th class="ps-4">Timestamp (UTC)</th>
               <th>Actor</th>
+              <th>User ID</th>
               <th>Action</th>
               <th>Entity</th>
               <th class="pe-4">Summary</th>
@@ -62,10 +63,8 @@
                 (row) => `
               <tr>
                 <td class="ps-4 small text-nowrap text-muted">${escapeHtml(fmtDate(row.created_at))}</td>
-                <td class="small">
-                  <div class="fw-medium text-dark">${escapeHtml(row.user_email)}</div>
-                  <div class="text-muted">${row.user_id ? `User #${row.user_id}` : "Public requester"}</div>
-                </td>
+                <td class="small fw-medium text-dark">${escapeHtml(row.user_email)}</td>
+                <td class="small text-nowrap text-muted">${row.user_id ? `User #${row.user_id}` : "Public requester"}</td>
                 <td class="text-nowrap">${actionBadge(row.action)}</td>
                 <td class="small text-nowrap text-secondary">${escapeHtml(row.entity_type)} #${row.entity_id}</td>
                 <td class="pe-4 small text-secondary">${escapeHtml(row.summary)}</td>
